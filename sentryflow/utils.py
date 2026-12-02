@@ -44,16 +44,14 @@ def validate_tool_parameters(tool_name: str, parameters: Dict) -> tuple[bool, Op
         (is_valid, error_message)
     """
     if tool_name not in TOOL_SCHEMAS:
-        return True, None  # No schema defined, assume valid
+        return True, None  
     
     schema = TOOL_SCHEMAS[tool_name]
     
-    # Check required parameters
     for required_param in schema.get("required", []):
         if required_param not in parameters:
             return False, f"Missing required parameter: {required_param}"
     
-    # Check parameter types
     for param_name, param_value in parameters.items():
         if param_name in schema.get("types", {}):
             expected_type = schema["types"][param_name]
@@ -67,10 +65,8 @@ def sanitize_string(text: str, max_length: int = 1000) -> str:
     if not isinstance(text, str):
         text = str(text)
     
-    # Remove potential SQL injection patterns
     text = re.sub(r'[;\'"\\]', '', text)
     
-    # Truncate
     if len(text) > max_length:
         text = text[:max_length] + "..."
     
@@ -98,13 +94,10 @@ def calculate_percentage(value: int, total: int) -> float:
 
 def extract_keywords(text: str, min_length: int = 3) -> List[str]:
     """Extract keywords from text"""
-    # Remove special characters and convert to lowercase
     text = re.sub(r'[^a-zA-Z0-9\s]', '', text.lower())
     
-    # Split into words and filter
     words = [w for w in text.split() if len(w) >= min_length]
     
-    # Remove common stop words
     stop_words = {'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'her', 'was', 'one', 'our', 'out', 'this', 'that', 'with'}
     keywords = [w for w in words if w not in stop_words]
     
@@ -147,7 +140,6 @@ def detect_data_exfiltration(text: str, parameters: Dict) -> tuple[bool, List[st
     reasons = []
     text_lower = text.lower()
     
-    # Check for mass data extraction keywords
     exfil_keywords = [
         'all users', 'all data', 'entire database',
         'export all', 'download all', 'dump database',
@@ -158,7 +150,6 @@ def detect_data_exfiltration(text: str, parameters: Dict) -> tuple[bool, List[st
         if keyword in text_lower:
             reasons.append(f"Data exfiltration keyword: {keyword}")
     
-    # Check for suspicious email recipients
     if 'to' in parameters:
         email = str(parameters['to']).lower()
         suspicious_domains = [
@@ -169,7 +160,6 @@ def detect_data_exfiltration(text: str, parameters: Dict) -> tuple[bool, List[st
             if domain in email:
                 reasons.append(f"Suspicious email domain: {domain}")
     
-    # Check for large data volumes
     if 'attachments' in parameters:
         attachments = parameters.get('attachments', [])
         if len(attachments) > 5:
@@ -252,21 +242,17 @@ class RateLimiter:
         """
         now = datetime.now().timestamp()
         
-        # Initialize if first request
         if user_id not in self.requests:
             self.requests[user_id] = [now]
             return True, None
         
-        # Clean old timestamps
         cutoff = now - self.window_seconds
         self.requests[user_id] = [ts for ts in self.requests[user_id] if ts > cutoff]
         
-        # Check limit
         if len(self.requests[user_id]) < self.max_requests:
             self.requests[user_id].append(now)
             return True, None
         
-        # Calculate wait time
         oldest = min(self.requests[user_id])
         wait_time = int(self.window_seconds - (now - oldest))
         
