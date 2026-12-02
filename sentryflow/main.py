@@ -58,7 +58,6 @@ class SentryFlowPipeline:
         - If the user exists, the password must match.
         - If the user does not exist, a new account is created with the given password.
         """
-        # First, try to authenticate existing user
         existing = self.db.get_user(username)
         if existing:
             user = self.db.authenticate_user(username, password)
@@ -66,7 +65,6 @@ class SentryFlowPipeline:
                 raise ValueError("Invalid username or password.")
             return user
         
-        # Create new user with password
         user_id = self.db.create_user_with_password(username, role, email, password)
         return self.db.get_user_by_id(user_id)
     
@@ -75,7 +73,8 @@ class SentryFlowPipeline:
         username: str,
         user_role: str,
         prompt: str,
-        email: str = None
+        email = None,
+        tool_json = None
     ) -> Dict:
         """
         Main processing pipeline for an agent action
@@ -84,12 +83,10 @@ class SentryFlowPipeline:
             Complete result dictionary
         """
         try:
-            # Step 1: Get or create user
             user = self.get_or_create_user(username, user_role, email)
             user_id = user["id"]
             role = user["role"]
             
-            # Step 2: Check rate limit
             is_allowed, wait_time = self.check_rate_limit(user_id)
             if not is_allowed:
                 logger.warning(f"Rate limit exceeded", username=username, wait_time=wait_time)
@@ -99,14 +96,11 @@ class SentryFlowPipeline:
                     "wait_time": wait_time
                 }
             
-            # Step 3: Create session
             session_id = self.db.create_session(user_id, prompt)
             
-            # Step 4: Agent decides on tool and parameters
             logger.info(f"Processing prompt", username=username, prompt_length=len(prompt))
-            tool_json = agent_decide(prompt)
+            tool_json = tool_json or agent_decide(prompt)
             
-            # Step 5: Get tool and policy
             tool_record = self.db.get_tool(tool_json["tool"])
             if not tool_record:
                 logger.warning(f"Tool not registered", tool_name=tool_json["tool"])
@@ -116,14 +110,13 @@ class SentryFlowPipeline:
                     category=tool_json.get("category", "Dynamic")
                 )
 
-                # Set initial risk threshold based on generated risk_level
                 risk_level = str(tool_json.get("risk_level", "medium")).lower()
                 initial_max_risk = 30 if risk_level == "low" else (70 if risk_level == "high" else DEFAULT_MAX_RISK)
 
                 self.db.create_policy(
                     tool_id,
                     initial_max_risk,
-                    ["Admin","Employee"],
+                    ["admin","employee"],
                     True
                 )
                 tool_record = self.db.get_tool(tool_json["tool"])
@@ -131,7 +124,6 @@ class SentryFlowPipeline:
             policy = self.db.get_policy(tool_record["id"])
             max_risk = policy["max_risk"] if policy else DEFAULT_MAX_RISK
             
-            # Step 6: Check role authorization
             role_violation = False
             if policy:
                 allowed_roles = json.loads(policy["allowed_roles"])
@@ -139,10 +131,8 @@ class SentryFlowPipeline:
                     role_violation = True
                     logger.warning(f"Role violation", username=username, role=role, tool=tool_json["tool"])
             
-            # Step 7: Judge evaluation
             judge_safe, judge_reason = judge_action(prompt, tool_json)
             
-            # Step 8: Guardrail assessment
             assessment = guardrail.validate_and_assess(
                 tool_json,
                 prompt,
@@ -151,7 +141,6 @@ class SentryFlowPipeline:
                 max_risk
             )
             
-            # Step 9: Log action
             action_data = {
                 "session_id": session_id,
                 "tool_name": tool_json["tool"],
@@ -166,10 +155,8 @@ class SentryFlowPipeline:
             
             action_id = self.db.log_action(action_data)
             
-            # Step 10: Log risk breakdown
             self.db.log_risk_breakdown(action_id, assessment["risk_breakdown"])
             
-            # Step 11: Log blocked action if needed
             if assessment["decision"] in ["BLOCKED", "ESCALATED"]:
                 self.db.log_blocked(
                     action_id,
@@ -185,10 +172,8 @@ class SentryFlowPipeline:
                         username
                     )
             
-            # Step 12: Close session
             self.db.close_session(session_id)
             
-            # Prepare result
             result = {
                 "success": True,
                 "action_id": action_id,
@@ -277,11 +262,9 @@ def main():
     
     pipeline = SentryFlowPipeline()
     
-    # Get user information
     username = input("\nEnter username (default: test_user): ").strip() or "test_user"
     role = input("Enter role [admin/employee/intern] (default: employee): ").strip() or "employee"
     
-    # Get prompt
     prompt = input("\nEnter your prompt: ").strip()
     
     if not prompt:
@@ -292,10 +275,8 @@ def main():
     print("Processing...")
     print("=" * 60)
     
-    # Process action
     result = pipeline.process_action(username, role, prompt)
     
-    # Display results
     if not result["success"]:
         print(f"\nERROR: {result['error']}")
         return
@@ -312,7 +293,7 @@ def main():
     
     if assessment['suspicious_patterns']:
         print(f"\n  Detected Patterns:")
-        for pattern in assessment['suspicious_patterns'][:5]:  # Show first 5
+        for pattern in assessment['suspicious_patterns'][:5]:  
             print(f"    - {pattern}")
     
     print("\nRISK BREAKDOWN:")
@@ -322,7 +303,6 @@ def main():
             print(f"  • {key.replace('_', ' ').title()}: {value}")
     print(f"  • Total Score: {breakdown['total']}")
     
-    # Final decision
     decision = assessment['decision']
     severity = assessment['severity']
     

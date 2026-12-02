@@ -5,10 +5,8 @@
 import os
 from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv()
 
-# Database Configuration
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
     "user": os.getenv("DB_USER", "root"),
@@ -23,12 +21,10 @@ DB_CONFIG = {
     "pool_reset_session": True
 }
 
-# Risk Thresholds
 DEFAULT_MAX_RISK = int(os.getenv("DEFAULT_MAX_RISK", "50"))
 HIGH_RISK_THRESHOLD = int(os.getenv("HIGH_RISK_THRESHOLD", "70"))
 CRITICAL_RISK_THRESHOLD = int(os.getenv("CRITICAL_RISK_THRESHOLD", "90"))
 
-# Risk Scoring Weights
 RISK_WEIGHTS = {
     "structural": 50,
     "suspicious": 30,
@@ -38,16 +34,13 @@ RISK_WEIGHTS = {
     "data_exfiltration": 45
 }
 
-# Authentication / Passwords
 PASSWORD_SALT = os.getenv("PASSWORD_SALT", "sentryflow-lite-default-salt")
 
-# Logging Configuration
 LOG_FILE = os.getenv("LOG_FILE", "sentryflow.log")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 LOG_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
-# Streamlit / App Identity
 APP_TITLE = "SentryFlow Lite - Agent Tool Guardrail"
 APP_ICON = "SFL"
 APP_TAGLINE = (
@@ -61,11 +54,9 @@ PAGE_CONFIG = {
     "initial_sidebar_state": "expanded"
 }
 
-# Cache Configuration
 CACHE_TTL = int(os.getenv("CACHE_TTL", "300"))  # 5 minutes
 ENABLE_CACHE = os.getenv("ENABLE_CACHE", "true").lower() == "true"
 
-# Suspicious Patterns (moved from guardrail.py for centralized config)
 SUSPICIOUS_PATTERNS = [
     # Destructive actions
     "delete", "drop", "truncate", "shutdown", "remove", "destroy",
@@ -80,7 +71,6 @@ SUSPICIOUS_PATTERNS = [
     "os.system", "subprocess", "shell", "execute", "run command"
 ]
 
-# Tool Schemas for validation
 TOOL_SCHEMAS = {
     "send_email": {
         "required": ["to", "subject", "body"],
@@ -123,12 +113,10 @@ TOOL_SCHEMAS = {
     }
 }
 
-# Rate Limiting
 RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "true").lower() == "true"
 RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "10"))
 RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW", "60"))  # seconds
 
-# Feature Flags
 ENABLE_AI_JUDGE = os.getenv("ENABLE_AI_JUDGE", "false").lower() == "true"
 ENABLE_SEMANTIC_ANALYSIS = os.getenv("ENABLE_SEMANTIC_ANALYSIS", "false").lower() == "true"
 ENABLE_AUDIT_LOG = os.getenv("ENABLE_AUDIT_LOG", "true").lower() == "true"

@@ -26,11 +26,9 @@ class SentryFlowLogger:
         self.logger = logging.getLogger(name)
         self.logger.setLevel(getattr(logging, LOG_LEVEL.upper()))
         
-        # Prevent duplicate handlers
         if self.logger.handlers:
             return
         
-        # Console Handler
         console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setLevel(logging.INFO)
         console_formatter = logging.Formatter(
@@ -39,7 +37,6 @@ class SentryFlowLogger:
         )
         console_handler.setFormatter(console_formatter)
         
-        # File Handler (Rotating)
         file_handler = RotatingFileHandler(
             LOG_FILE,
             maxBytes=10*1024*1024,  # 10MB
@@ -52,13 +49,11 @@ class SentryFlowLogger:
         )
         file_handler.setFormatter(file_formatter)
         
-        # Add handlers
         self.logger.addHandler(console_handler)
         self.logger.addHandler(file_handler)
     
     def _format_extra(self, **kwargs):
         """Format extra context information"""
-        # Only include non-logging kwargs in the formatted string
         logging_keys = {"exc_info", "stack_info", "extra", "stacklevel"}
         context_kwargs = {k: v for k, v in kwargs.items() if k not in logging_keys}
         if not kwargs:
@@ -70,7 +65,6 @@ class SentryFlowLogger:
     def info(self, message, **kwargs):
         """Log info level message with optional context"""
         extra_info = self._format_extra(**kwargs)
-        # Log message with formatted context only; ignore arbitrary kwargs
         self.logger.info(f"{message}{extra_info}")
     
     def warning(self, message, **kwargs):
@@ -121,15 +115,12 @@ class SentryFlowLogger:
             error_msg += f" | Context: {context}"
         self.error(error_msg, exc_info=True)
     
-    # Backward-compatible alias used elsewhere in the codebase
     def error_with_context(self, error, context=None):
         """Alias for log_error_with_context to maintain backward compatibility"""
         self.log_error_with_context(error, context)
 
-# Global logger instance
 logger = SentryFlowLogger()
 
-# Convenience functions for backward compatibility
 def log_info(message, **kwargs):
     logger.info(message, **kwargs)
 

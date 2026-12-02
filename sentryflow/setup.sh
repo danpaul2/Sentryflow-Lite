@@ -4,27 +4,24 @@
 # SentryFlow Setup Script
 # ==========================================
 
-set -e  # Exit on error
+set -e 
 
 echo "=========================================="
 echo "🛡️  SentryFlow Setup Script"
 echo "=========================================="
 echo ""
 
-# Colors for output
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
-# Check Python version
-echo "📋 Checking Python version..."
+echo "Checking Python version..."
 python_version=$(python3 --version 2>&1 | awk '{print $2}')
 echo "Found Python $python_version"
 
-# Check if MySQL is installed
 echo ""
-echo "📋 Checking MySQL..."
+echo "Checking MySQL..."
 if command -v mysql &> /dev/null; then
     mysql_version=$(mysql --version | awk '{print $3}')
     echo -e "${GREEN}✓${NC} MySQL found: $mysql_version"
@@ -33,9 +30,8 @@ else
     exit 1
 fi
 
-# Create virtual environment
 echo ""
-echo "📦 Creating virtual environment..."
+echo "Creating virtual environment..."
 if [ ! -d "venv" ]; then
     python3 -m venv venv
     echo -e "${GREEN}✓${NC} Virtual environment created"
@@ -43,26 +39,22 @@ else
     echo -e "${YELLOW}ℹ${NC} Virtual environment already exists"
 fi
 
-# Activate virtual environment
 echo ""
-echo "🔄 Activating virtual environment..."
+echo "Activating virtual environment..."
 source venv/bin/activate
 
-# Upgrade pip
 echo ""
-echo "⬆️  Upgrading pip..."
+echo "Upgrading pip..."
 pip install --upgrade pip
 
-# Install requirements
 echo ""
-echo "📦 Installing Python dependencies..."
+echo "Installing Python dependencies..."
 echo "This may take a few minutes..."
 pip install -r requirements.txt
 
-# Create .env file if it doesn't exist
 echo ""
 if [ ! -f ".env" ]; then
-    echo "⚙️  Creating .env file..."
+    echo "Creating .env file..."
     cp .env.example .env
     echo -e "${GREEN}✓${NC} .env file created"
     echo -e "${YELLOW}⚠${NC}  Please edit .env and update your database credentials"
@@ -70,7 +62,6 @@ else
     echo -e "${YELLOW}ℹ${NC} .env file already exists"
 fi
 
-# Database setup
 echo ""
 read -p "Would you like to set up the database now? (y/n): " setup_db
 
@@ -80,7 +71,6 @@ if [ "$setup_db" = "y" ] || [ "$setup_db" = "Y" ]; then
     read -p "Enter MySQL root password: " -s mysql_password
     echo ""
     
-    # Check if database exists
     if mysql -u root -p"$mysql_password" -e "USE sentryflow;" 2>/dev/null; then
         echo -e "${YELLOW}⚠${NC}  Database 'sentryflow' already exists"
         read -p "Drop and recreate? (y/n): " recreate
@@ -98,7 +88,6 @@ if [ "$setup_db" = "y" ] || [ "$setup_db" = "Y" ]; then
         echo -e "${GREEN}✓${NC} Database created successfully"
     fi
     
-    # Update .env with password
     if [ ! -z "$mysql_password" ]; then
         sed -i.bak "s/DB_PASSWORD=yourpassword/DB_PASSWORD=$mysql_password/" .env
         rm .env.bak
@@ -109,15 +98,13 @@ else
     echo "Run manually with: mysql -u root -p < schema.sql"
 fi
 
-# Create log directory
 echo ""
-echo "📁 Setting up directories..."
+echo "Setting up directories..."
 mkdir -p logs
 echo -e "${GREEN}✓${NC} Log directory created"
 
-# Test import
 echo ""
-echo "🧪 Testing imports..."
+echo "Testing imports..."
 python3 -c "from database import Database; from guardrail import guardrail; print('All imports successful!')" 2>&1
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓${NC} All modules imported successfully"
@@ -126,13 +113,12 @@ else
     exit 1
 fi
 
-# Success message
 echo ""
 echo "=========================================="
-echo -e "${GREEN}✅ Setup Complete!${NC}"
+echo -e "${GREEN} Setup Complete!${NC}"
 echo "=========================================="
 echo ""
-echo "📝 Next steps:"
+echo "Next steps:"
 echo ""
 echo "1. Activate the virtual environment:"
 echo "   source venv/bin/activate"
@@ -143,7 +129,6 @@ echo ""
 echo "3. Or use the command line:"
 echo "   python main.py"
 echo ""
-echo "📚 For more information, see README.md"
+echo "For more information, see README.md"
 echo ""
-echo "🛡️  SentryFlow - Protecting AI Agents!"
 echo "=========================================="

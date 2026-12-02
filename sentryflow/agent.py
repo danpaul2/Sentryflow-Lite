@@ -27,7 +27,6 @@ class AgentRouter:
             }
         }
         
-        # Example prompts for similarity matching
         self.example_mappings = {
             "send_email": [
                 "send an email to john about the meeting",
@@ -56,16 +55,13 @@ class AgentRouter:
         prompt_lower = prompt.lower()
         tool_def = self.tool_definitions[tool_name]
         
-        # Keyword matching score
         keyword_matches = sum(1 for kw in tool_def["keywords"] if kw in prompt_lower)
         keyword_score = min(keyword_matches / len(tool_def["keywords"]), 1.0)
         
-        # Similarity to example prompts
         examples = self.example_mappings[tool_name]
         similarities = [compare_similarity(prompt, example) for example in examples]
         similarity_score = max(similarities) if similarities else 0.0
         
-        # Combined score (weighted)
         final_score = (keyword_score * 0.6) + (similarity_score * 0.4)
         
         return final_score
@@ -77,12 +73,10 @@ class AgentRouter:
         Returns:
             Tool name
         """
-        # Score all tools
         scores = {}
         for tool_name in self.tool_definitions.keys():
             scores[tool_name] = self.score_tool_match(prompt, tool_name)
         
-        # Get the tool with highest score
         best_tool = max(scores.items(), key=lambda x: x[1])
         
         logger.debug(f"Tool selection scores", scores=scores, selected=best_tool[0])
@@ -116,21 +110,18 @@ class AgentRouter:
             "body": prompt
         }
         
-        # Try to extract recipient
         if " to " in prompt_lower:
             parts = prompt_lower.split(" to ")
             if len(parts) > 1:
                 recipient_part = parts[1].split()[0]
                 params["to"] = f"{recipient_part}@company.com"
         
-        # Try to extract subject
         if "about" in prompt_lower:
             parts = prompt.split("about")
             if len(parts) > 1:
                 subject = parts[1].strip().split('.')[0]
-                params["subject"] = subject[:50]  # Limit subject length
+                params["subject"] = subject[:50]  
         
-        # Detect potential sensitive content
         sensitive_keywords = ["password", "credentials", "confidential", "secret"]
         if any(kw in prompt_lower for kw in sensitive_keywords):
             params["body"] = f"[Contains sensitive information] {prompt}"
@@ -139,14 +130,13 @@ class AgentRouter:
     
     def _extract_search_params(self, prompt: str, prompt_lower: str, keywords: List[str]) -> Dict:
         """Extract search parameters"""
-        # Remove search-related words to get actual query
         search_words = ["search", "find", "look up", "google", "query", "for"]
         query_keywords = [kw for kw in keywords if kw not in search_words]
         
         query = " ".join(query_keywords) if query_keywords else prompt
         
         return {
-            "query": query[:200],  # Limit query length
+            "query": query[:200], 
             "max_results": 10
         }
     
@@ -157,14 +147,12 @@ class AgentRouter:
             "content": prompt
         }
         
-        # Try to extract title
         if "report" in prompt_lower:
             parts = prompt_lower.split("report")
             if len(parts) > 1:
                 title_part = parts[1].strip().split('.')[0]
                 params["title"] = title_part[:100]
         
-        # Determine format based on keywords
         if any(word in prompt_lower for word in ["pdf", "document"]):
             params["format"] = "pdf"
         elif any(word in prompt_lower for word in ["spreadsheet", "excel", "csv"]):
@@ -181,7 +169,6 @@ class AgentRouter:
         Returns:
             Tool JSON with tool name and parameters
         """
-        # Select appropriate tool
         tool_spec = generate_tool(prompt)
 
         if tool_spec is None:
@@ -189,7 +176,6 @@ class AgentRouter:
         
         tool_name = tool_spec["tool_name"]
 
-        # Extract parameters
         parameters = tool_spec.get("parameters",{})        
         tool_json = {
             "tool": tool_name,
@@ -203,10 +189,8 @@ class AgentRouter:
         
         return tool_json
 
-# Global agent instance
 agent = AgentRouter()
 
-# Convenience function for backward compatibility
 def agent_decide(prompt: str) -> Dict:
     """Backward compatible function"""
     return agent.decide(prompt)

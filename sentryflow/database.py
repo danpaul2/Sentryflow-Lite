@@ -114,13 +114,11 @@ class Database:
                 fetch='one'
             )
         except Error:
-            # Likely schema not created yet
             return
         
         if not existing or existing.get("cnt", 0) > 0:
             return
         
-        # Insert core tools
         tools = [
             ("send_email", "Send an external email", "communication"),
             ("search_web", "Search information online", "information"),
@@ -145,19 +143,16 @@ class Database:
         Safe to run repeatedly; it is a no-op if everything is already in place.
         """
         try:
-            # Check for password_hash column on users table
             column = self.execute_query(
                 "SHOW COLUMNS FROM users LIKE 'password_hash'",
                 fetch='one'
             )
         except Error:
-            # users table may not exist yet; let schema.sql handle it
             return
         
         if column:
             return
         
-        # Try to add the missing column
         try:
             self.execute_query(
                 "ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NULL",
@@ -191,7 +186,6 @@ class Database:
         try:
             user_id = self.execute_query(query, (username, role, email), fetch='none')
             logger.info(f"User created", username=username, role=role, user_id=user_id)
-            # Invalidate cache
             self.get_user.cache_clear()
             return user_id
         except Error as e:
@@ -309,7 +303,6 @@ class Database:
         """
         try:
             tool_id = self.execute_query(query, (tool_name, description, category), fetch='none')
-            # Clear any cached tool lookups
             self.get_tool.cache_clear()
             logger.info("Tool created", tool_id=tool_id, tool_name=tool_name, category=category)
             return tool_id
@@ -380,7 +373,6 @@ class Database:
                 (tool_id, max_risk, json.dumps(allowed_roles), require_judge_check),
                 fetch='none'
             )
-            # Clear cache so new policy is visible immediately
             self.get_policy.cache_clear()
             logger.info("Policy created", tool_id=tool_id, max_risk=max_risk, allowed_roles=allowed_roles)
             return True
@@ -523,7 +515,6 @@ class Database:
             query = "SELECT * FROM tool_usage_stats ORDER BY usage_count DESC"
             return self.execute_query(query, fetch='all') or []
         except Error:
-            # Fallback: compute basic stats directly
             query = """
             SELECT 
                 tool_name,

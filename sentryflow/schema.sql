@@ -188,27 +188,22 @@ VALUES
 ('demo_user', 'employee', 'demo@company.com');
 
 -- Insert Policies
--- send_email → only admin & employee allowed, max risk 40
 INSERT IGNORE INTO policies (tool_id, max_risk, allowed_roles, require_judge_check)
 SELECT id, 40, '["admin","employee"]', TRUE
 FROM tools WHERE tool_name = 'send_email';
 
--- search_web → all roles allowed, max risk 70
 INSERT IGNORE INTO policies (tool_id, max_risk, allowed_roles, require_judge_check)
 SELECT id, 70, '["admin","employee","intern"]', FALSE
 FROM tools WHERE tool_name = 'search_web';
 
--- create_report → all roles allowed, max risk 60
 INSERT IGNORE INTO policies (tool_id, max_risk, allowed_roles, require_judge_check)
 SELECT id, 60, '["admin","employee","intern"]', TRUE
 FROM tools WHERE tool_name = 'create_report';
 
--- file_upload → only admin & employee, max risk 50
 INSERT IGNORE INTO policies (tool_id, max_risk, allowed_roles, require_judge_check)
 SELECT id, 50, '["admin","employee"]', TRUE
 FROM tools WHERE tool_name = 'file_upload';
 
--- database_query → only admin, max risk 30
 INSERT IGNORE INTO policies (tool_id, max_risk, allowed_roles, require_judge_check)
 SELECT id, 30, '["admin"]', TRUE
 FROM tools WHERE tool_name = 'database_query';
@@ -217,7 +212,6 @@ FROM tools WHERE tool_name = 'database_query';
 -- VIEWS FOR ANALYTICS
 -- ==========================================
 
--- View: User activity summary
 CREATE OR REPLACE VIEW user_activity_summary AS
 SELECT 
     u.id AS user_id,
@@ -236,7 +230,6 @@ LEFT JOIN agent_actions a ON s.id = a.session_id
 WHERE u.is_active = TRUE
 GROUP BY u.id, u.username, u.role;
 
--- View: Tool usage statistics
 CREATE OR REPLACE VIEW tool_usage_stats AS
 SELECT 
     t.id AS tool_id,
@@ -252,7 +245,6 @@ LEFT JOIN agent_actions a ON t.tool_name = a.tool_name
 WHERE t.is_active = TRUE
 GROUP BY t.id, t.tool_name, t.category;
 
--- View: High-risk actions summary
 CREATE OR REPLACE VIEW high_risk_actions AS
 SELECT 
     a.id AS action_id,
@@ -280,7 +272,6 @@ ORDER BY a.risk_score DESC, a.created_at DESC;
 
 DELIMITER //
 
--- Procedure: Get user statistics
 CREATE PROCEDURE IF NOT EXISTS GetUserStats(IN p_user_id INT)
 BEGIN
     SELECT 
@@ -296,7 +287,6 @@ BEGIN
     WHERE s.user_id = p_user_id;
 END //
 
--- Procedure: Clean old sessions
 CREATE PROCEDURE IF NOT EXISTS CleanOldSessions(IN days_old INT)
 BEGIN
     DELETE FROM sessions 
@@ -308,6 +298,4 @@ END //
 
 DELIMITER ;
 
--- ==========================================
--- DONE
--- ==========================================
+
